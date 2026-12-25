@@ -4,8 +4,13 @@
   "description": "See how news is reported from different sides of the political spectrum",
   "icons": [
     {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
       "src": "favicon.ico",
-      "sizes": "64x64 32x32 24x24 16x16",
+      "sizes": "32x32",
       "type": "image/x-icon"
     },
     {
@@ -16,6 +21,6 @@
   ],
   "start_url": "/",
   "display": "standalone",
-  "theme_color": "#1f6feb",
-  "background_color": "#eef1f4"
+  "theme_color": "#e9ebea",
+  "background_color": "#e9ebea"
 }

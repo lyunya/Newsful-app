@@ -1,0 +1,50 @@
+.footer {
+  margin-top: 4rem;
+  background-color: var(--sunken);
+  font-size: 0.9375rem;
+}
+
+/* The deep bottom padding keeps the last lines clear of the host's badge. */
+.footer-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) repeat(3, minmax(0, 1fr));
+  gap: 2rem 2.5rem;
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: 2.5rem var(--gutter) 6rem;
+}
+
+.footer h2 {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-stretch: 85%;
+  font-weight: 750;
+}
+
+.footer p {
+  max-width: 58ch;
+  margin: 0 0 0.75rem;
+}
+
+.footer ul {
+  margin: 0;
+  padding: 0;
+  color: var(--text-muted);
+  line-height: 1.65;
+  list-style: none;
+}
+
+@media (max-width: 860px) {
+  .footer-inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .footer li {
+    display: inline;
+  }
+
+  .footer li:not(:last-child)::after {
+    content: ", ";
+  }
+}

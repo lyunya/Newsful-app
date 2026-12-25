@@ -1,0 +1,65 @@
+.item-byline {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
+  min-height: 18px;
+  margin-bottom: 0.25rem;
+  padding-right: 1.5rem;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+/* Pinned to the corner, so it never wraps onto a line of its own. */
+.item-byline .bookmark-button {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+.item-source {
+  color: var(--text);
+  font-weight: 650;
+}
+
+/* Outlets' own words are always set in the serif; Newsful's never are. */
+.item-headline {
+  display: block;
+  color: var(--text);
+  font-family: var(--font-quote);
+  font-size: var(--item-size, 1.125rem);
+  font-weight: 500;
+  line-height: 1.28;
+  text-decoration: none;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.item-headline:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+.item[data-photo="top"] .photo {
+  margin-bottom: 0.75rem;
+}
+
+.item[data-photo="side"] {
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 0.875rem;
+}
+
+.item[data-photo="side"] .item-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.item[data-photo="side"] .photo {
+  width: 72px;
+  height: 72px;
+  aspect-ratio: auto;
+  flex-shrink: 0;
+}

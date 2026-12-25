@@ -1,24 +1,34 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import HomePage from "./HomePage";
 import { renderWithProviders } from "../test/test-utils";
 
-const laneArticle = (lane, source) => ({
+const laneArticle = (lane, source, extra) => ({
   title: `Top story from ${source}`,
   url: `https://news.google.com/rss/articles/${lane}-story`,
   image: null,
   source,
   published: "2026-07-03T04:12:11.000Z",
   lane,
+  ...extra,
 });
 
-const fakeNewsResponse = {
+const news = {
   liberal: [laneArticle("liberal", "MSNBC")],
   conservative: [laneArticle("conservative", "Fox News")],
   neutral: [laneArticle("neutral", "NPR")],
 };
 
-const fakeStoriesResponse = {
+const headline = (title, slug, source) => ({
+  title,
+  url: `https://example.com/${slug}`,
+  source,
+});
+
+const stories = {
+  outlets: 34,
+  headlines: 1200,
   stories: [
     {
       id: "abc",
@@ -27,151 +37,226 @@ const fakeStoriesResponse = {
       missingLanes: ["conservative"],
       lanes: {
         liberal: [
-          {
-            title: "Liberal take on the new leader",
-            url: "https://example.com/liberal-take",
-            source: "HuffPost",
-            lane: "liberal",
-          },
+          headline("Liberal take on the new leader", "liberal", "HuffPost"),
         ],
+        neutral: [headline("Neutral take on the new leader", "neutral", "AP")],
         conservative: [],
-        neutral: [
-          {
-            title: "Neutral take on the new leader",
-            url: "https://example.com/neutral-take",
-            source: "AP",
-            lane: "neutral",
-          },
+      },
+    },
+    {
+      id: "def",
+      title: "Storm closes airports",
+      outletCount: 4,
+      missingLanes: [],
+      latest: "2026-07-03T04:12:11.000Z",
+      lanes: {
+        liberal: [
+          headline("Storm closes airports across the east", "s1", "CNN"),
+          headline("Airports closed as storm hits", "s2", "Axios"),
+        ],
+        neutral: [headline("Storm closes airports", "s3", "Reuters")],
+        conservative: [
+          headline("Travel chaos as storm closes airports", "s4", "Fox News"),
         ],
       },
     },
   ],
 };
 
-const fakeApi = (url) =>
-  Promise.resolve({
-    ok: true,
-    json: () =>
-      Promise.resolve(
-        String(url).includes("/stories")
-          ? fakeStoriesResponse
-          : fakeNewsResponse,
-      ),
-  });
+const ok = (body) =>
+  Promise.resolve({ ok: true, json: () => Promise.resolve(body) });
+const failed = (status) => Promise.resolve({ ok: false, status });
+
+// Answers /stories and /news separately; pass functions to override either.
+const serve = ({
+  onStories = () => ok(stories),
+  onNews = () => ok(news),
+} = {}) =>
+  fetch.mockImplementation((url) =>
+    String(url).includes("/stories") ? onStories() : onNews(),
+  );
+
+beforeEach(() => {
+  vi.stubGlobal("fetch", vi.fn());
+  serve();
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe("HomePage", () => {
-  beforeEach(() => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(fakeApi),
-    );
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  it("loads all three lanes without requiring a login", async () => {
+  it("shows the latest from every side without requiring a login", async () => {
     renderWithProviders(<HomePage />);
-
-    expect(
-      await screen.findByRole("heading", { name: "Liberal", level: 2 }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "Conservative", level: 2 }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "Neutral", level: 2 }),
-    ).toBeInTheDocument();
-    expect(screen.getAllByText("Top story from MSNBC").length).toBeGreaterThan(
-      0,
-    );
-    expect(
-      screen.getAllByText("Top story from Fox News").length,
-    ).toBeGreaterThan(0);
-    expect(screen.getAllByText("Top story from NPR").length).toBeGreaterThan(0);
-  });
-
-  it("requests news from the Newsful API with the search query", async () => {
-    renderWithProviders(<HomePage />);
-    await screen.findByRole("heading", { name: "Liberal", level: 2 });
+    for (const source of ["MSNBC", "NPR", "Fox News"]) {
+      expect(
+        await screen.findByRole("link", { name: `Top story from ${source}` }),
+      ).toBeInTheDocument();
+    }
+    for (const name of ["Liberal", "Neutral", "Conservative"]) {
+      expect(screen.getByRole("region", { name })).toBeInTheDocument();
+    }
     expect(fetch).toHaveBeenCalledWith(
       expect.stringMatching(/\/news$/),
       expect.anything(),
     );
   });
 
-  it("shows an error state with retry when the news API is down", async () => {
-    fetch.mockImplementation(() => Promise.reject(new Error("network down")));
+  it("offers a retry that recovers when the news API is down", async () => {
+    const user = userEvent.setup();
+    serve({ onNews: () => Promise.reject(new Error("network down")) });
     renderWithProviders(<HomePage />);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/couldn.t load the news/i);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      /couldn.t load the news/i,
-    );
-    expect(screen.getByRole("button", { name: /retry/i })).toBeInTheDocument();
+    serve();
+    await user.click(within(alert).getByRole("button", { name: "Try again" }));
+    expect(
+      await screen.findByRole("link", { name: "Top story from NPR" }),
+    ).toBeInTheDocument();
+  });
+
+  it("leaves out broken headlines", async () => {
+    const broken = laneArticle("liberal", "MS NOW", { title: "- MS NOW" });
+    serve({ onNews: () => ok({ ...news, liberal: [broken] }) });
+    renderWithProviders(<HomePage />);
+    expect(
+      await screen.findByText("No liberal headlines right now."),
+    ).toBeInTheDocument();
   });
 });
 
-describe("HomePage search", () => {
-  beforeEach(() => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(fakeApi),
+describe("matched stories", () => {
+  const findStory = async (name) =>
+    (await screen.findByRole("heading", { name, level: 3 })).closest("article");
+
+  it("sets each side's headlines next to each other and flags a gap", async () => {
+    renderWithProviders(<HomePage />);
+    const story = within(await findStory("House elects a new leader"));
+    expect(
+      story.getByRole("link", { name: "Liberal take on the new leader" }),
+    ).toHaveAttribute("href", "https://example.com/liberal");
+    expect(
+      story.getByRole("link", { name: "Neutral take on the new leader" }),
+    ).toBeInTheDocument();
+    expect(
+      story.getByText(/none of the 11 conservative outlets/i),
+    ).toBeInTheDocument();
+  });
+
+  it("opens the other headlines of a story on request", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<HomePage />);
+    const story = within(await findStory("Storm closes airports"));
+    const second = { name: "Airports closed as storm hits" };
+    expect(story.queryByRole("link", second)).not.toBeInTheDocument();
+
+    const toggle = story.getByRole("button", { name: "Show all 4 headlines" });
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(story.getByRole("link", second)).toBeInTheDocument();
+  });
+
+  it("bookmarks a headline straight from a story", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<HomePage />);
+    const story = within(await findStory("House elects a new leader"));
+    await user.click(
+      story.getByRole("button", {
+        name: "Save “Liberal take on the new leader”",
+      }),
+    );
+    expect(screen.getByRole("link", { name: "Saved 1" })).toBeInTheDocument();
+  });
+
+  it("can put the newest story first", async () => {
+    const user = userEvent.setup();
+    const { container } = renderWithProviders(<HomePage />);
+    await findStory("Storm closes airports");
+    const firstTitle = () =>
+      container.querySelector(".story-title").textContent;
+    // Sorting needs more than two stories to be worth offering.
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    expect(firstTitle()).toBe("House elects a new leader");
+
+    serve({
+      onStories: () =>
+        ok({
+          ...stories,
+          stories: [
+            ...stories.stories,
+            { ...stories.stories[0], id: "ghi", title: "A third story" },
+          ],
+        }),
+    });
+    renderWithProviders(<HomePage />);
+    await user.click(await screen.findByRole("radio", { name: "Newest" }));
+    const second = document.querySelectorAll(".story-desk")[1];
+    expect(second.querySelector(".story-title")).toHaveTextContent(
+      "Storm closes airports",
     );
   });
 
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  it("shows matched stories side by side, flagging lanes with no coverage", async () => {
+  it("still shows the latest headlines when matching is down", async () => {
+    serve({ onStories: () => failed(502) });
     renderWithProviders(<HomePage />);
     expect(
-      await screen.findByRole("heading", { name: "House elects a new leader" }),
+      await screen.findByText(/matched stories aren.t available/i),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Liberal take on the new leader" }),
-    ).toHaveAttribute("href", "https://example.com/liberal-take");
-    expect(
-      screen.getByRole("link", { name: "Neutral take on the new leader" }),
+      await screen.findByRole("link", { name: "Top story from NPR" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("No coverage found")).toBeInTheDocument();
   });
+});
 
-  it("hides matched stories during a search", async () => {
+describe("search", () => {
+  it("runs from the URL so results can be shared", async () => {
     renderWithProviders(<HomePage />, { route: "/?q=climate" });
-    await screen.findByRole("heading", { name: "Liberal", level: 2 });
-    expect(
-      screen.queryByRole("heading", { name: /same story/i }),
-    ).not.toBeInTheDocument();
-    expect(fetch).not.toHaveBeenCalledWith(
-      expect.stringMatching(/\/stories$/),
-      expect.anything(),
-    );
-  });
-
-  it("still shows the lanes when matched stories fail to load", async () => {
-    fetch.mockImplementation((url) =>
-      String(url).includes("/stories")
-        ? Promise.resolve({ ok: false, status: 502 })
-        : fakeApi(url),
-    );
-    renderWithProviders(<HomePage />);
-    expect(
-      await screen.findByRole("heading", { name: "Liberal", level: 2 }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("heading", { name: /same story/i }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("runs the search from the URL so results can be shared", async () => {
-    renderWithProviders(<HomePage />, { route: "/?q=climate" });
-    await screen.findByRole("heading", { name: "Liberal", level: 2 });
+    await screen.findByRole("link", { name: "Top story from NPR" });
     expect(fetch).toHaveBeenCalledWith(
       expect.stringMatching(/\/news\?q=climate$/),
       expect.anything(),
     );
-    expect(screen.getByRole("searchbox")).toHaveValue("climate");
+    expect(
+      screen.getByRole("heading", { name: /climate/, level: 1 }),
+    ).toBeInTheDocument();
+    expect(document.title).toBe("“climate” · Newsful");
+  });
+
+  it("keeps only the matched stories that mention the search", async () => {
+    renderWithProviders(<HomePage />, { route: "/?q=storm" });
+    expect(
+      await screen.findByRole("heading", { name: "Storm closes airports" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "House elects a new leader" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("puts headlines that name the topic ahead of loose matches", async () => {
+    const neutral = [
+      laneArticle("neutral", "NPR", { title: "Loose match" }),
+      laneArticle("neutral", "NPR", {
+        title: "Climate talks begin",
+        url: "https://example.com/climate",
+      }),
+    ];
+    serve({ onNews: () => ok({ ...news, neutral }) });
+    renderWithProviders(<HomePage />, { route: "/?q=climate" });
+    const column = within(
+      await screen.findByRole("region", { name: "Neutral" }),
+    );
+    expect(column.getAllByRole("link").map((a) => a.textContent)).toEqual([
+      "Climate talks begin",
+      "Loose match",
+    ]);
+  });
+
+  it("says nothing was found instead of blaming the connection", async () => {
+    serve({ onNews: () => failed(502) });
+    renderWithProviders(<HomePage />, { route: "/?q=zzqqxx" });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Nothing came back for “zzqqxx”",
+    );
   });
 });

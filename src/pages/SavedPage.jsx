@@ -1,145 +1,123 @@
 import { Link } from "react-router-dom";
-import Header from "../components/Header";
-import ArticleCard from "../components/ArticleCard";
+import ArticleItem from "../components/ArticleItem";
+import Loading from "../components/Loading";
+import Notice from "../components/Notice";
+import Page from "../components/Page";
 import { useAuth } from "../context/AuthContext";
 import { useSavedArticles } from "../context/SavedArticlesContext";
-import { LANES, laneForUrl } from "../services/news-api";
+import { LANES, laneForArticle } from "../services/outlets";
 import { topicForTitle } from "../services/topics";
 import "./SavedPage.css";
 
-const LANE_LABELS = Object.fromEntries(
-  LANES.map((lane) => [lane.id, lane.label]),
-);
-
-const SOURCE_LANES = {
-  "ms now": "liberal",
-  msnbc: "liberal",
-  huffpost: "liberal",
-  cnn: "liberal",
-  "fox news": "conservative",
-  foxnews: "conservative",
-  breitbart: "conservative",
-  "national review": "conservative",
-  bbc: "neutral",
-  npr: "neutral",
-  reuters: "neutral",
-};
-
-function laneForArticle(article) {
-  if (article.lane && LANE_LABELS[article.lane]) return article.lane;
-
-  const urlLane = laneForUrl(article.url);
-  if (urlLane !== "neutral") return urlLane;
-
-  const source = String(article.source ?? "").toLowerCase();
-  const matched = Object.entries(SOURCE_LANES).find(([name]) =>
-    source.includes(name),
-  );
-  return matched?.[1] ?? urlLane;
-}
-
-function groupedSavedArticles(articles) {
-  const lanes = LANES.map((lane) => ({
-    ...lane,
-    topics: new Map(),
-    count: 0,
-  }));
-
-  const byLane = Object.fromEntries(lanes.map((lane) => [lane.id, lane]));
-
-  articles.forEach((article) => {
-    const laneId = laneForArticle(article);
-    const lane = byLane[laneId] ?? byLane.neutral;
-    const topic = topicForTitle(article.title ?? "");
-    const topicGroup = lane.topics.get(topic.id) ?? {
-      ...topic,
-      articles: [],
-    };
-    topicGroup.articles.push({ ...article, lane: lane.id });
-    lane.topics.set(topic.id, topicGroup);
-    lane.count += 1;
-  });
-
-  return lanes
-    .filter((lane) => lane.count > 0)
-    .map((lane) => ({
+function groupByLaneAndTopic(articles) {
+  return LANES.map((lane) => {
+    const own = articles.filter(
+      (article) => laneForArticle(article) === lane.id,
+    );
+    const topics = new Map();
+    for (const article of own) {
+      const topic = topicForTitle(article.title ?? "");
+      if (!topics.has(topic.id))
+        topics.set(topic.id, { ...topic, articles: [] });
+      topics.get(topic.id).articles.push(article);
+    }
+    return {
       ...lane,
-      topics: Array.from(lane.topics.values()).sort((a, b) =>
+      count: own.length,
+      topics: [...topics.values()].sort((a, b) =>
         a.label.localeCompare(b.label),
       ),
-    }));
+    };
+  });
+}
+
+// How the saved list splits between the sides.
+function Balance({ lanes }) {
+  return (
+    <ul className="balance" aria-label="Saved articles by side">
+      {lanes
+        .filter(({ count }) => count > 0)
+        .map((lane) => (
+          <li
+            key={lane.id}
+            data-lane={lane.id}
+            style={{ flexGrow: lane.count }}
+          >
+            <strong>{lane.count}</strong> {lane.label.toLowerCase()}
+          </li>
+        ))}
+    </ul>
+  );
 }
 
 export default function SavedPage() {
   const { user } = useAuth();
   const { savedArticles, isLoading, error } = useSavedArticles();
-  const groupedArticles = groupedSavedArticles(savedArticles);
+  const lanes = groupByLaneAndTopic(savedArticles);
 
   return (
-    <>
-      <Header />
-      <main className="saved-page">
-        <h1 className="saved-title">Saved articles</h1>
-
+    <Page title="Saved">
+      <div className="saved-head">
+        <h1 className="page-title">Saved</h1>
+        {savedArticles.length > 0 && <Balance lanes={lanes} />}
         {!user && savedArticles.length > 0 && (
-          <p className="saved-hint">
-            Bookmarks are stored on this device. <Link to="/login">Log in</Link>{" "}
-            to keep them everywhere.
+          <p>
+            Saved on this device only. <Link to="/login">Log in</Link> to keep
+            them everywhere.
           </p>
         )}
+      </div>
 
-        {error && (
-          <p className="saved-error" role="alert">
-            {error}
-          </p>
-        )}
+      {error && (
+        <Notice role="alert" title="Couldn’t load your saved articles">
+          {error}
+        </Notice>
+      )}
 
-        {savedArticles.length > 0 ? (
-          <div className="saved-sections">
-            {groupedArticles.map((lane) => (
-              <section
-                className="saved-lane"
-                data-lane={lane.id}
-                key={lane.id}
-                aria-label={`${lane.label} saved articles`}
-              >
-                <div className="saved-lane-header">
-                  <h2>{lane.label}</h2>
-                  <span>
-                    {lane.count} {lane.count === 1 ? "article" : "articles"}
-                  </span>
+      {savedArticles.length > 0 ? (
+        <div className="saved-lanes">
+          {lanes.map((lane) => (
+            <section
+              key={lane.id}
+              data-lane={lane.id}
+              aria-labelledby={`saved-${lane.id}`}
+            >
+              <h2 className="lane-label" id={`saved-${lane.id}`}>
+                {lane.label}
+              </h2>
+              {lane.count === 0 && (
+                <p className="saved-none">
+                  Nothing from {lane.label.toLowerCase()} outlets yet.
+                </p>
+              )}
+              {lane.topics.map((topic) => (
+                <div className="saved-topic" key={topic.id}>
+                  <h3>{topic.label}</h3>
+                  <ul>
+                    {topic.articles.map((article) => (
+                      <li key={article.url}>
+                        <ArticleItem
+                          article={{ ...article, lane: lane.id }}
+                          photo={article.image ? "side" : undefined}
+                        />
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-
-                {lane.topics.map((topic) => (
-                  <section className="saved-topic" key={topic.id}>
-                    <div className="saved-topic-header">
-                      <h3>{topic.label}</h3>
-                      <span>{topic.articles.length}</span>
-                    </div>
-                    <div className="saved-grid">
-                      {topic.articles.map((article) => (
-                        <ArticleCard article={article} key={article.url} />
-                      ))}
-                    </div>
-                  </section>
-                ))}
-              </section>
-            ))}
-          </div>
-        ) : isLoading ? (
-          <div className="saved-empty" role="status">
-            <p>Loading your saved articles…</p>
-          </div>
-        ) : (
-          <div className="saved-empty">
-            <p>Nothing saved yet.</p>
-            <p>
-              Tap the bookmark on any story on the <Link to="/">home page</Link>{" "}
-              and it will show up here — no account needed.
-            </p>
-          </div>
-        )}
-      </main>
-    </>
+              ))}
+            </section>
+          ))}
+        </div>
+      ) : isLoading ? (
+        <Loading>Loading your saved articles…</Loading>
+      ) : (
+        !error && (
+          <Notice title="Nothing saved yet">
+            Use the bookmark next to any headline on{" "}
+            <Link to="/">today’s page</Link>. You don’t need an account.
+          </Notice>
+        )
+      )}
+    </Page>
   );
 }

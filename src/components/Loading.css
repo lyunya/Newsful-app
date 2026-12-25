@@ -1,0 +1,27 @@
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 26rem;
+  color: var(--text-muted);
+}
+
+.loading p {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .loading circle {
+    animation: register 1.5s ease-in-out infinite alternate;
+  }
+}
+
+/* The plates slide in and out of register. */
+@keyframes register {
+  from {
+    cx: 24px;
+    cy: 24px;
+  }
+}

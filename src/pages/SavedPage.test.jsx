@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import SavedPage from "./SavedPage";
 import { renderWithProviders, sampleArticle } from "../test/test-utils";
 import config from "../config";
@@ -17,9 +17,7 @@ describe("SavedPage", () => {
     );
     renderWithProviders(<SavedPage />);
     expect(screen.getByText(sampleArticle.title)).toBeInTheDocument();
-    expect(
-      screen.getByText(/bookmarks are stored on this device/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/saved on this device only/i)).toBeInTheDocument();
   });
 
   it("groups saved bookmarks by political leaning and topic", () => {
@@ -47,14 +45,19 @@ describe("SavedPage", () => {
     renderWithProviders(<SavedPage />);
 
     expect(
-      screen.getByRole("heading", { name: "Liberal" }),
+      screen.getByRole("heading", { name: "Liberal", level: 2 }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Conservative" }),
+      screen.getByRole("heading", { name: "Conservative", level: 2 }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Neutral" }),
+      screen.getByRole("heading", { name: "Neutral", level: 2 }),
     ).toBeInTheDocument();
+    expect(
+      within(
+        screen.getByRole("list", { name: "Saved articles by side" }),
+      ).getAllByRole("listitem"),
+    ).toHaveLength(3);
     expect(
       screen.getByRole("heading", { name: "Politics" }),
     ).toBeInTheDocument();

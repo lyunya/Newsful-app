@@ -1,69 +1,194 @@
-/* Design tokens — light is the default, dark comes from data-theme on <html> */
+/* Design tokens. Light is ink on newsprint: the three inks multiply and
+   overprint to near-black. Dark is light on a wall: they screen and add up
+   to near-white. Dark comes from data-theme on <html>. */
 :root {
-  --bg: #eef1f4;
-  --surface: #ffffff;
-  --surface-2: #e3e8ee;
-  --text: #1b2733;
-  --text-muted: #5b6875;
-  --border: #d5dce3;
+  --paper: #e9ebea;
+  --sheet: #f7f8f7;
+  --sunken: #dcdfde;
+  --text: #17181c;
+  --text-muted: #50545c;
+  --rule: #c6cac9;
+  --rule-strong: #8b9093;
 
-  --brand: #1f6feb;
-  --liberal: #175ab8;
-  --conservative: #bf0d3e;
-  --neutral: #8a95a1;
-  --neutral-heading: #3d4854;
+  /* The inks: fills, bars, dots. */
+  --liberal: #2a55e0;
+  --neutral: #f4b81c;
+  --conservative: #e6323f;
+  /* The same inks, dark or light enough for text. */
+  --liberal-text: #1c44c4;
+  --neutral-text: #755200;
+  --conservative-text: #b8182a;
+
+  --danger: #b8182a;
+  --focus: #17181c;
+  --overprint: multiply;
+
+  --font-display:
+    "Archivo", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --font-ui: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-quote: "Newsreader", Georgia, "Times New Roman", serif;
+
+  --page: 1320px;
+  --gutter: 2rem;
 
   color-scheme: light;
 }
 
-:root[data-theme='dark'] {
-  --bg: #141b22;
-  --surface: #1e2831;
-  --surface-2: #2a3742;
-  --text: #e8edf2;
-  --text-muted: #9aa7b3;
-  --border: #33414d;
+:root[data-theme="dark"] {
+  --paper: #121317;
+  --sheet: #1c1e24;
+  --sunken: #1c1e24;
+  --text: #eff0f2;
+  --text-muted: #a3a8b1;
+  --rule: #33363e;
+  --rule-strong: #6d727c;
 
-  --brand: #4c8dff;
-  --liberal: #5c9bff;
-  --conservative: #ff5c7c;
-  --neutral: #6b7885;
-  --neutral-heading: #b6c1cc;
+  --liberal: #3f78ff;
+  --neutral: #e2a500;
+  --conservative: #f24450;
+  --liberal-text: #8fabff;
+  --neutral-text: #f7c548;
+  --conservative-text: #ff8b8f;
+
+  --danger: #ff8b8f;
+  --focus: #eff0f2;
+  --overprint: screen;
 
   color-scheme: dark;
 }
 
-* {
-  box-sizing: border-box;
+/* Anything inside a side's column picks up that side's ink. The fill is a
+   shade deeper so small white text is readable on it. */
+[data-lane="liberal"] {
+  --lane-ink: var(--liberal);
+  --lane-text: var(--liberal-text);
+  --lane-fill: color-mix(in srgb, var(--liberal) 84%, black);
+  --on-fill: #ffffff;
 }
 
-html {
-  height: 100%;
+[data-lane="neutral"] {
+  --lane-ink: var(--neutral);
+  --lane-text: var(--neutral-text);
+  --lane-fill: var(--neutral);
+  --on-fill: #17181c;
+}
+
+[data-lane="conservative"] {
+  --lane-ink: var(--conservative);
+  --lane-text: var(--conservative-text);
+  --lane-fill: color-mix(in srgb, var(--conservative) 84%, black);
+  --on-fill: #ffffff;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  min-height: 100%;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    'Helvetica Neue', Arial, sans-serif;
+  background-color: var(--paper);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 1rem;
+  line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  font-size: 16px;
-  background-color: var(--bg);
-  color: var(--text);
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-#root {
-  min-height: 100vh;
-}
-
-h1,
-h2,
-h3 {
-  color: var(--text);
 }
 
 a {
-  color: var(--brand);
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.page {
+  max-width: var(--page);
+  min-height: 70vh;
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+.page:focus {
+  outline: none;
+}
+
+.page-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 8vw, 6rem);
+  font-stretch: 66%;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+  line-height: 0.9;
+}
+
+.button {
+  min-height: 38px;
+  padding: 0.375rem 0.875rem;
+  border: 1px solid var(--text);
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.button:hover {
+  background-color: var(--text);
+  color: var(--paper);
+}
+
+.button-solid {
+  min-height: 46px;
+  background-color: var(--text);
+  color: var(--paper);
+  font-size: 1rem;
+}
+
+.button-solid:hover {
+  background-color: var(--text-muted);
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.button-wide {
+  width: 100%;
+  min-height: 48px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 860px) {
+  :root {
+    --gutter: 1.125rem;
+  }
+
+  .button {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
 }
