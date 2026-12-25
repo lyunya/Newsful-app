@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { LANES } from "../services/outlets";
 import "./Footer.css";
 
@@ -20,6 +21,9 @@ export default function Footer() {
           <p>
             Which side an outlet sits on is Newsful’s own rough sorting. Links
             open the original article.
+          </p>
+          <p>
+            <Link to="/privacy">Privacy</Link>
           </p>
         </section>
         {LANES.map((lane) => (

@@ -1,0 +1,26 @@
+.privacy {
+  max-width: 62ch;
+  padding: 1.5rem 0 3rem;
+  font-size: 1.0625rem;
+}
+
+.privacy h2 {
+  margin: 2.25rem 0 0.75rem;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-stretch: 85%;
+  font-weight: 750;
+}
+
+.privacy p {
+  margin: 1rem 0;
+}
+
+.privacy ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.privacy li {
+  margin-bottom: 0.5rem;
+}

@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import GoogleButton from "./GoogleButton";
 import Page from "./Page";
 import "./AuthForm.css";
 
@@ -17,21 +19,48 @@ export default function AuthForm({
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Google's token while we wait for the password of an existing account with
+  // the same address.
+  const [googleToken, setGoogleToken] = useState(null);
+  const passwordInput = useRef(null);
+  const { loginWithGoogle } = useAuth();
   const navigate = useNavigate();
 
-  const handleSubmit = async (event) => {
-    event.preventDefault();
+  const run = async (logIn) => {
     setError(null);
     setIsSubmitting(true);
     try {
-      await onSubmit({ email: email.trim(), password });
+      await logIn();
       navigate("/");
     } catch (err) {
+      if (err.code === "password_required") throw err;
       setError(err.message || "Something went wrong. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    run(() =>
+      googleToken
+        ? loginWithGoogle({ credential: googleToken, password })
+        : onSubmit({ email: email.trim(), password }),
+    );
+  };
+
+  const handleGoogle = async (credential) => {
+    try {
+      await run(() => loginWithGoogle({ credential }));
+    } catch (err) {
+      setGoogleToken(credential);
+      setEmail(err.email);
+      setPassword("");
+      passwordInput.current?.focus();
+    }
+  };
+
+  const showHint = Boolean(hint) && !googleToken;
 
   return (
     <Page title={title}>
@@ -45,8 +74,21 @@ export default function AuthForm({
           <p>
             <Link to="/">Skip this and read the news</Link>
           </p>
+          <p>
+            <Link to="/privacy">What Newsful stores about you</Link>
+          </p>
         </div>
         <form className="auth-form" onSubmit={handleSubmit}>
+          {googleToken ? (
+            <div role="status">
+              <p className="auth-notice">
+                <strong>{email}</strong> already has a Newsful account. Enter
+                its password once to connect Google.
+              </p>
+            </div>
+          ) : (
+            <GoogleButton onCredential={handleGoogle} />
+          )}
           <div className="auth-field">
             <label htmlFor="email">Email</label>
             <input
@@ -54,6 +96,7 @@ export default function AuthForm({
               type="email"
               autoComplete="username"
               required
+              readOnly={Boolean(googleToken)}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
             />
@@ -63,11 +106,14 @@ export default function AuthForm({
             <div className="auth-password">
               <input
                 id="password"
+                ref={passwordInput}
                 type={showPassword ? "text" : "password"}
                 autoComplete={
-                  title === "Log in" ? "current-password" : "new-password"
+                  title === "Log in" || googleToken
+                    ? "current-password"
+                    : "new-password"
                 }
-                aria-describedby={hint ? "password-hint" : undefined}
+                aria-describedby={showHint ? "password-hint" : undefined}
                 required
                 minLength={8}
                 value={password}
@@ -82,7 +128,7 @@ export default function AuthForm({
                 {showPassword ? "Hide" : "Show"}
               </button>
             </div>
-            {hint && (
+            {showHint && (
               <p className="auth-hint" id="password-hint">
                 {hint}
               </p>
@@ -98,9 +144,27 @@ export default function AuthForm({
             className="button button-solid"
             disabled={isSubmitting}
           >
-            {isSubmitting ? "One moment…" : submitLabel}
+            {isSubmitting
+              ? "One moment…"
+              : googleToken
+                ? "Connect Google"
+                : submitLabel}
           </button>
-          <p className="auth-footer">{footer}</p>
+          {googleToken ? (
+            <button
+              type="button"
+              className="button"
+              onClick={() => {
+                setGoogleToken(null);
+                setPassword("");
+                setError(null);
+              }}
+            >
+              Cancel
+            </button>
+          ) : (
+            <p className="auth-footer">{footer}</p>
+          )}
         </form>
       </div>
     </Page>
