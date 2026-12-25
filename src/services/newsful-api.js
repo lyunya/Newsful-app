@@ -21,13 +21,15 @@ async function request(path, { token, ...options } = {}) {
         : body.error?.message || `Request failed (${response.status})`;
     const error = new Error(message);
     error.status = response.status;
+    error.code = body.code;
+    error.email = body.email;
     throw error;
   }
   return body;
 }
 
 const NewsfulApi = {
-  // Both endpoints resolve to { authToken, user: { id, email } }.
+  // These endpoints resolve to { authToken, user: { id, email } }.
   async login({ email, password }) {
     const res = await request('/auth/login', {
       method: 'POST',
@@ -42,6 +44,17 @@ const NewsfulApi = {
       body: JSON.stringify({ email, password }),
     });
     // Registering also logs you in.
+    return { authToken: res.authToken, user: res.user };
+  },
+
+  // Logs in or registers. `credential` is the ID token from Google's button.
+  // Rejects with code 'password_required' when the address already has an
+  // account; send its password along once to connect the two.
+  async loginWithGoogle({ credential, password }) {
+    const res = await request('/auth/google', {
+      method: 'POST',
+      body: JSON.stringify({ credential, password }),
+    });
     return { authToken: res.authToken, user: res.user };
   },
 

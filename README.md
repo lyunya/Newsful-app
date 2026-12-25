@@ -11,7 +11,7 @@ Open the app and you're looking at the news — no account, no login wall.
 * The latest headlines from each side in three columns (one side at a time on a phone)
 * Search any topic (press `/`) and compare how each side covers it; the address can be shared
 * Save any headline with one tap — it works without an account (stored on your device), and the Saved page shows how your list splits between the sides
-* Optionally create an account to sync your saved articles across devices; anything you saved as a guest is moved into your account when you log in
+* Optionally create an account, with Google or an email and password, to sync your saved articles across devices; anything you saved as a guest is moved into your account when you log in
 * Light and dark mode, following your system preference by default
 
 Home page
@@ -46,6 +46,7 @@ Optional environment variables (put them in `.env.local`):
 | Variable | Purpose | Default |
 | --- | --- | --- |
 | `VITE_API_ENDPOINT` | Newsful API base URL | `https://newsful-api.netlify.app/api` |
+| `VITE_GOOGLE_CLIENT_ID` | OAuth client ID for Google sign-in; must match the API's `GOOGLE_CLIENT_ID` | Newsful's own client (empty hides the button) |
 
 News comes from the Newsful API, which aggregates free Google News RSS feeds per outlet — there is no news-API key to sign up for or expire.
 

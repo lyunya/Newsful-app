@@ -25,6 +25,12 @@ export function AuthProvider({ children }) {
     [storeSession]
   );
 
+  const loginWithGoogle = useCallback(
+    async (credentials) =>
+      storeSession(await NewsfulApi.loginWithGoogle(credentials)),
+    [storeSession]
+  );
+
   const logout = useCallback(() => {
     TokenStorage.clear();
     UserStorage.clear();
@@ -33,7 +39,9 @@ export function AuthProvider({ children }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ token, user, login, register, logout }}>
+    <AuthContext.Provider
+      value={{ token, user, login, register, loginWithGoogle, logout }}
+    >
       {children}
     </AuthContext.Provider>
   );
