@@ -29,7 +29,7 @@ Saved articles
 
 ## Application Website
 
-https://newsful.vercel.app/
+https://newsful.netlify.app/
 
 ## Development
 
@@ -44,7 +44,7 @@ Optional environment variables (put them in `.env.local`):
 
 | Variable | Purpose | Default |
 | --- | --- | --- |
-| `VITE_API_ENDPOINT` | Newsful API base URL | `https://newsful-api.vercel.app/api` |
+| `VITE_API_ENDPOINT` | Newsful API base URL | `https://newsful-api.netlify.app/api` |
 
 News comes from the Newsful API, which aggregates free Google News RSS feeds per outlet — there is no news-API key to sign up for or expire.
 

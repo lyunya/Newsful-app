@@ -12,7 +12,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "deploy": "vercel --prod"
+    "deploy": "npx netlify-cli deploy --prod"
   },
   "dependencies": {
     "react": "^19.1.0",
