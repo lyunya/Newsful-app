@@ -1,0 +1,40 @@
+.photo {
+  position: relative;
+  display: block;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: var(--sunken);
+}
+
+.photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 25%;
+  filter: grayscale(1) contrast(1.15);
+  transition: filter 0.25s ease;
+}
+
+.photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: var(--lane-ink);
+  mix-blend-mode: screen;
+  transition: opacity 0.25s ease;
+}
+
+/* Yellow is too light to print shadows with, so it tints the highlights. */
+.photo[data-lane="neutral"]::after {
+  mix-blend-mode: multiply;
+}
+
+.photo:hover img {
+  filter: none;
+}
+
+.photo:hover::after {
+  opacity: 0;
+}

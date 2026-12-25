@@ -28,7 +28,7 @@ describe('App', () => {
       </MemoryRouter>
     );
     expect(
-      await screen.findByRole('heading', { name: 'Newsful' })
+      await screen.findByRole('heading', { name: /same story, three ways/i })
     ).toBeInTheDocument();
     expect(screen.getByRole('searchbox')).toBeInTheDocument();
   });
@@ -40,7 +40,7 @@ describe('App', () => {
       </MemoryRouter>
     );
     expect(
-      await screen.findByRole('heading', { name: 'Newsful' })
+      await screen.findByRole('heading', { name: /same story, three ways/i })
     ).toBeInTheDocument();
   });
 });

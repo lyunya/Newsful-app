@@ -7,7 +7,7 @@ import { renderWithProviders } from '../test/test-utils';
 describe('Header', () => {
   it('shows navigation and a login link for guests', () => {
     renderWithProviders(<Header />);
-    expect(screen.getByRole('link', { name: 'Home' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Today' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /saved/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Log in' })).toBeInTheDocument();
   });
